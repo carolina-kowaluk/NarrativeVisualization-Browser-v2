@@ -20,6 +20,17 @@
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
 
   body {
     background: var(--bg);
@@ -192,6 +203,7 @@
   /* Grid */
   .grid {
     display: grid;
+    align-items: stretch;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 20px;
     padding: 0 48px 60px;
@@ -280,7 +292,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: 5px;
-    margin-top: auto;
   }
   .meta-tag {
     font-size: 11px;
@@ -317,7 +328,9 @@
     text-overflow: ellipsis;
   }
   #filter-elements:focus-visible,
-  .biased-elements summary:focus-visible {
+  .biased-elements summary:focus-visible,
+  .analysis-trigger:focus-visible,
+  .analysis-close:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
   }
@@ -336,6 +349,67 @@
   }
   .biased-elements ul { margin: 8px 0 0; padding-left: 20px; }
   .biased-elements li + li { margin-top: 5px; }
+  .analysis-trigger {
+    border: 1px solid #d9c9e8;
+    border-radius: 8px;
+    background: #faf7fd;
+    font-family: inherit;
+    font-size: 13px;
+    text-align: left;
+    padding: 10px 12px;
+    cursor: pointer;
+    color: #6a2a9a;
+    font-weight: 600;
+  }
+  .analysis-trigger:hover { background: #f1eaf8; }
+  .analysis-dialog {
+    width: min(620px, calc(100% - 32px));
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 24px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--ink);
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    box-shadow: 0 20px 60px rgba(26,22,18,0.25);
+  }
+  .analysis-dialog::backdrop { background: rgba(26,22,18,0.5); }
+  body:has(.analysis-dialog[open]) { overflow: hidden; }
+  .analysis-dialog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .analysis-dialog h2 { font-size: 18px; }
+  .analysis-dialog h3 {
+    margin-bottom: 16px;
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  .analysis-close {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .analysis-text { line-height: 1.7; }
+  .analysis-note {
+    flex-basis: 100%;
+    color: var(--ink-muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
   .card-link {
     display: inline-flex;
     align-items: center;
@@ -461,7 +535,19 @@
 
 <div class="grid" id="grid"></div>
 
+<dialog class="analysis-dialog" id="analysis-dialog" aria-labelledby="analysis-dialog-heading analysis-dialog-title" aria-describedby="analysis-dialog-text">
+  <div class="analysis-dialog-header">
+    <h2 id="analysis-dialog-heading">Justificativa da análise</h2>
+    <form method="dialog">
+      <button class="analysis-close" autofocus>Fechar ×</button>
+    </form>
+  </div>
+  <h3 id="analysis-dialog-title"></h3>
+  <p class="analysis-text" id="analysis-dialog-text"></p>
+</dialog>
+
 <footer>
+  <p class="analysis-note">Esta análise indica suscetibilidade potencial, não a manifestação comprovada de vieses em leitores.</p>
   <span>Narrative Visualization Browser &mdash; Interactive Survey</span>
   <span id="footer-date"></span>
   <div class="credits">
@@ -478,11 +564,11 @@
 //Array com todos os site cadastrados. Novas entradas devem ser adicionadas no final, respeitando estrutura e vírgulas.
 const DATA = [
   {"title":"Four Seasons","url":"https://www.go4trees.com/four-seasons/","mainGenre":"Slide Show","otherGenres":"Partitioned Poster","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
-  {"title":"How the Recession Reshaped the Economy, in 255 Charts","url":"https://www.nytimes.com/interactive/2014/06/05/upshot/how-the-recession-reshaped-the-economy-in-255-charts.html","mainGenre":"Slide Show","otherGenres":"Magazine Style","structure":"Multi-component","narrative":"Drill-Down Story","bias":["Efeito de Enquadramento"],"biasedElements":["Distorções visuais","Textos e anotações interpretativas"]},
+  {"title":"How the Recession Reshaped the Economy, in 255 Charts","url":"https://www.nytimes.com/interactive/2014/06/05/upshot/how-the-recession-reshaped-the-economy-in-255-charts.html","mainGenre":"Slide Show","otherGenres":"Magazine Style","structure":"Multi-component","narrative":"Drill-Down Story","bias":["Efeito de Enquadramento"],"biasedElements":["Distorções visuais","Textos e anotações interpretativas"],"analysisId":"V006"},
   {"title":"A 3-D View of a Chart That Predicts The Economic Future: The Yield Curve","url":"https://www.nytimes.com/interactive/2015/03/19/upshot/3d-yield-curve-economic-growth.html","mainGenre":"Slide Show","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Apple's Value Hit $1 Trillion","url":"https://www.nytimes.com/interactive/2018/08/02/technology/apple-trillion-market-cap.html","mainGenre":"Slide Show","otherGenres":"Film/Video/Animation","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"How Has the Drought Affected California's Water Use?","url":"https://www.nytimes.com/interactive/2015/04/01/us/water-use-in-california.html","mainGenre":"Slide Show","otherGenres":"Magazine Style","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
-  {"title":"Job turnover by occupation","url":"https://flowingdata.com/2026/04/16/job-turnover-by-occupation/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Martini Glass","bias":["Efeito de Enquadramento"],"biasedElements":["Textos e anotações interpretativas","Operacionalização de conceitos por indicadores específicos"]},
+  {"title":"Job turnover by occupation","url":"https://flowingdata.com/2026/04/16/job-turnover-by-occupation/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Martini Glass","bias":["Efeito de Enquadramento"],"biasedElements":["Textos e anotações interpretativas","Operacionalização de conceitos por indicadores específicos"],"analysisId":"V008"},
   {"title":"A genealogia e o perfil dos partidos brasileiros","url":"https://www.nexojornal.com.br/especial/2024/09/25/politica-origem-partidos-brasil-genealogia","mainGenre":"Partitioned Poster","otherGenres":"Flow Chart","structure":"Single-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"ALL OLYMPIC GOLD MEDAL WINNERS","url":"https://olympicfeathers.visualcinnamon.com/","mainGenre":"Annotated Chart","otherGenres":"","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Casamentos LGBTQIA+ [2013 – 2022]","url":"https://www.generonumero.media/reportagens/casal-mulheres-trabalho-domestico/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
@@ -496,13 +582,13 @@ const DATA = [
   {"title":"How Does Income Relate to Life Expectancy?","url":"https://www.gapminder.org/answers/how-does-income-relate-to-life-expectancy/","mainGenre":"Film/Video/Animation","otherGenres":"Slide Show","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Less than 4% of the world's population are international migrants","url":"https://ourworldindata.org/migration","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Mapping the Coronavirus Outbreak Across the World","url":"https://www.bloomberg.com/graphics/2020-coronavirus-cases-world-map/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
-  {"title":"Mountains Out of Molehills","url":"https://informationisbeautiful.net/visualizations/mountains-out-of-molehills/","mainGenre":"Annotated Chart","otherGenres":"","structure":"Single-component","narrative":"Interactive Slideshow","bias": ["Ancoragem"],"biasedElements": ["Configurações iniciais de exploração","Distorções visuais"]},
+  {"title":"Mountains Out of Molehills","url":"https://informationisbeautiful.net/visualizations/mountains-out-of-molehills/","mainGenre":"Annotated Chart","otherGenres":"","structure":"Single-component","narrative":"Interactive Slideshow","bias": ["Ancoragem"],"biasedElements": ["Configurações iniciais de exploração","Distorções visuais"],"analysisId":"V009"},
   {"title":"My Life in Vacations","url":"https://vacations.visualcinnamon.com/","mainGenre":"Partitioned Poster","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Putting Emojis on the President's Face","url":"https://sxywu.github.io/obamas/","mainGenre":"Annotated Chart","otherGenres":"Film/Video/Animation","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Relação entre pessoas do mesmo sexo ainda é crime em 64 países","url":"https://www.nexojornal.com.br/grafico/2024/06/04/paises-em-que-a-homossexualidade-e-crime-criminalizacao-de-relacoes-homossexuais","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Smoking was a major driver of cancer in the 20th century","url":"https://ourworldindata.org/cancer","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
-  {"title":"The Best and Worst Places to Grow Up: How Your Area Compares","url":"https://www.nytimes.com/interactive/2015/05/03/upshot/the-best-and-worst-places-to-grow-up-how-your-area-compares.html","mainGenre":"Magazine Style","otherGenres":"","structure":"Single-component","narrative":"Drill-Down Story","bias": ["Ancoragem"],"biasedElements": ["Títulos e subtítulos interpretativos","Configurações iniciais de exploração"]},
-  {"title":"What is the Most Successful Hollywood Movie of All Time?","url":"https://informationisbeautiful.net/visualizations/what-is-the-most-successful-hollywood-movie-of-all-time/","mainGenre":"Magazine Style","otherGenres":"","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Ancoragem"],"biasedElements": ["Textos e anotações interpretativas","Apresentação de referências iniciais","Operacionalização de conceitos por indicadores específicos"]},
+  {"title":"The Best and Worst Places to Grow Up: How Your Area Compares","url":"https://www.nytimes.com/interactive/2015/05/03/upshot/the-best-and-worst-places-to-grow-up-how-your-area-compares.html","mainGenre":"Magazine Style","otherGenres":"","structure":"Single-component","narrative":"Drill-Down Story","bias": ["Ancoragem"],"biasedElements": ["Títulos e subtítulos interpretativos","Configurações iniciais de exploração"],"analysisId":"V003"},
+  {"title":"What is the Most Successful Hollywood Movie of All Time?","url":"https://informationisbeautiful.net/visualizations/what-is-the-most-successful-hollywood-movie-of-all-time/","mainGenre":"Magazine Style","otherGenres":"","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Ancoragem"],"biasedElements": ["Textos e anotações interpretativas","Apresentação de referências iniciais","Operacionalização de conceitos por indicadores específicos"],"analysisId":"V001"},
   {"title":"What's Really Warming the World?","url":"https://www.bloomberg.com/graphics/2015-whats-warming-the-world/","mainGenre":"Slide Show","otherGenres":"Magazine Style, Annotated Chart","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Where Athletes in the Premier League Come From","url":"https://www.nytimes.com/interactive/2017/12/29/upshot/internationalization-of-pro-sports-leagues-premier-league.html#wfn-england-premier-league","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Where We Came From and Where We Went, State by State","url":"https://www.nytimes.com/interactive/2014/08/13/upshot/where-people-in-each-state-were-born.html","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
@@ -528,7 +614,7 @@ const DATA = [
   {"title":"Inter Mental: Possible tech-induced cognitive-behavioural disorder","url":"https://informationisbeautiful.net/visualizations/intermental/","mainGenre":"Slide Show","otherGenres":"","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Diversidade na área de tecnologia","url":"https://informationisbeautiful.net/visualizations/diversity-in-tech/","mainGenre":"Slide Show","otherGenres":"","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"O MicrobeScope - Doenças infecciosas em Contexto","url":"https://informationisbeautiful.net/visualizations/the-microbescope-infectious-diseases-in-context/","mainGenre":"Slide Show","otherGenres":"Annotated Chart","structure":"Single-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
-  {"title":"THE MOST TIMELESS SONGS OF ALL-TIME","url":"https://pudding.cool/2017/03/timeless/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Martini Glass","bias": ["Efeito de Enquadramento"],"biasedElements": ["Operacionalização de conceitos por indicadores específicos"]},
+  {"title":"THE MOST TIMELESS SONGS OF ALL-TIME","url":"https://pudding.cool/2017/03/timeless/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Martini Glass","bias": ["Efeito de Enquadramento"],"biasedElements": ["Operacionalização de conceitos por indicadores específicos"],"analysisId":"V092"},
   {"title":"The History of the Prada Group Over the Years","url":"https://www.pradagroup.com/en/group/history.html","mainGenre":"Slide Show","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Mario through the years","url":"https://mario.nintendo.com/history/","mainGenre":"Film/Video/Animation","otherGenres":"Slide Show","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Marvel CINEMATIC NETWORK","url":"https://marvel.ladataviz.com","mainGenre":"Slide Show","otherGenres":"Flow Chart","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
@@ -545,7 +631,7 @@ const DATA = [
   {"title":"Artist dashboard - One Direction","url":"https://chartmasters.org/artist/?id=4AK6F7OLvEQ5QYCBNiQWHq","mainGenre":"Partitioned Poster","otherGenres":"Slide Show","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Who killed the world?","url":"https://pudding.cool/2024/07/scifi/","mainGenre":"Slide Show","otherGenres":"Magazine Style, Annotated Chart","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Not My Name","url":"https://vis.csh.ac.at/notmyname/","mainGenre":"Magazine Style","otherGenres":"Slide Show","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
-  {"title":"National Anthem","url":"https://pudding.cool/2024/02/anthems/","mainGenre":"Slide Show","otherGenres":"","structure":"Multi-component","narrative":"Interactive Slideshow","bias":["Efeito de Enquadramento","Disponibilidade"],"biasedElements":["Operacionalização de conceitos por indicadores específicos","Apresentação de referências iniciais"]},
+  {"title":"National Anthem","url":"https://pudding.cool/2024/02/anthems/","mainGenre":"Slide Show","otherGenres":"","structure":"Multi-component","narrative":"Interactive Slideshow","bias":["Efeito de Enquadramento","Disponibilidade"],"biasedElements":["Operacionalização de conceitos por indicadores específicos","Apresentação de referências iniciais"],"analysisId":"V093"},
   {"title":"WHEN WOMEN MAKE HEADLINES","url":"https://pudding.cool/2022/02/women-in-headlines/","mainGenre":"Magazine Style","otherGenres":"Slide Show, Annotated Chart","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"The Billion Dollar Gram","url":"https://informationisbeautiful.net/visualizations/the-billion-dollar-gram/","mainGenre":"Partitioned Poster","otherGenres":"","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Major Large Language Models (LLMs)","url":"https://informationisbeautiful.net/visualizations/the-rise-of-generative-ai-large-language-models-llms-like-chatgpt/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
@@ -565,21 +651,21 @@ const DATA = [
   {"title":"Searching for Birds","url":"https://searchingforbirds.visualcinnamon.com/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show, Flow Chart","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Trans News Initiative","url":"https://transnewsinitiative.org/","mainGenre":"Slide Show","otherGenres":"","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Who earns a higher salary than you and the jobs they work","url":"https://flowingdata.com/2025/12/02/who-makes-a-higher-salary-and-the-jobs-they-work/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
-  {"title":"The Most Successful Labels in Hip Hop","url":"https://pudding.cool/2017/03/labels/","mainGenre":"Magazine Style","otherGenres":"Slide Show, Annotated Chart, Film/Video/Animation","structure":"Multi-component","narrative":"Martini Glass","bias": ["Efeito de Enquadramento"],"biasedElements": ["Textos e anotações interpretativas","Operacionalização de conceitos por indicadores específicos"]},
-  {"title":"Defining Punk","url":"https://pudding.cool/2017/03/punk/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Martini Glass","bias": ["Efeito de Enquadramento"],"biasedElements": ["Textos e anotações interpretativas","Operacionalização de conceitos por indicadores específicos"]},
-  {"title":"Film Dialogue by Gender","url":"https://pudding.cool/2017/03/film-dialogue/","mainGenre":"Magazine Style","otherGenres":"","structure":"Multi-component","narrative":"Martini Glass","bias": ["Ancoragem"],"biasedElements": ["Apresentação de referências iniciais"]},
+  {"title":"The Most Successful Labels in Hip Hop","url":"https://pudding.cool/2017/03/labels/","mainGenre":"Magazine Style","otherGenres":"Slide Show, Annotated Chart, Film/Video/Animation","structure":"Multi-component","narrative":"Martini Glass","bias": ["Efeito de Enquadramento"],"biasedElements": ["Textos e anotações interpretativas","Operacionalização de conceitos por indicadores específicos"],"analysisId":"V094"},
+  {"title":"Defining Punk","url":"https://pudding.cool/2017/03/punk/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Martini Glass","bias": ["Efeito de Enquadramento"],"biasedElements": ["Textos e anotações interpretativas","Operacionalização de conceitos por indicadores específicos"],"analysisId":"V095"},
+  {"title":"Film Dialogue by Gender","url":"https://pudding.cool/2017/03/film-dialogue/","mainGenre":"Magazine Style","otherGenres":"","structure":"Multi-component","narrative":"Martini Glass","bias": ["Ancoragem"],"biasedElements": ["Apresentação de referências iniciais"],"analysisId":"V037"},
   {"title":"Most Unlikely Comebacks","url":"https://pudding.cool/2017/03/comeback/","mainGenre":"Slide Show","otherGenres":"Annotated Chart, Film/Video/Animation","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Glasper Sampling","url":"https://pudding.cool/2017/03/sampling/","mainGenre":"Slide Show","otherGenres":"Film/Video/Animation","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
-  {"title":"The Universe of Miles Davis","url":"https://pudding.cool/2017/03/miles/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Martini Glass","bias": ["Efeito de Enquadramento"],"biasedElements": ["Operacionalização de conceitos por indicadores específicos"]},
+  {"title":"The Universe of Miles Davis","url":"https://pudding.cool/2017/03/miles/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Martini Glass","bias": ["Efeito de Enquadramento"],"biasedElements": ["Operacionalização de conceitos por indicadores específicos"],"analysisId":"V096"},
   {"title":"How far is too far? An analysis of driving times to abortion clinics in the US.","url":"https://pudding.cool/2017/09/clinics/","mainGenre":"Magazine Style","otherGenres":"Slide Show","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
-  {"title":"NBA Superteams","url":"https://pudding.cool/2017/10/superteams/","mainGenre":"Slide Show","otherGenres":"","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Ancoragem"],"biasedElements": ["Configurações iniciais de exploração","Operacionalização de conceitos por indicadores específicos"]},
+  {"title":"NBA Superteams","url":"https://pudding.cool/2017/10/superteams/","mainGenre":"Slide Show","otherGenres":"","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Ancoragem"],"biasedElements": ["Configurações iniciais de exploração","Operacionalização de conceitos por indicadores específicos"],"analysisId":"V098"},
   {"title":"Seeing Earth from Outer Space","url":"https://pudding.cool/2017/10/satellites/","mainGenre":"Slide Show","otherGenres":"Film/Video/Animation","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"What Does the Path to Fame Look Like?","url":"https://pudding.cool/2018/10/wiki-breakout/","mainGenre":"Slide Show","otherGenres":"","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Prices for these grocery items have spiked highest since the war began","url":"https://www.washingtonpost.com/business/2026/05/12/prices-these-grocery-items-have-spiked-highest-since-war-began/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Why young and old men are leaving the labor force at record rates","url":"https://www.washingtonpost.com/business/2026/05/08/men-labor-force-drop-outs/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Occupations with the highest divorce rates","url":"https://flowingdata.com/2026/05/07/divorce-and-occupation-2026/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"The Impact of AI-Generated Text on the Internet","url":"https://ai-on-the-internet.github.io","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
-  {"title":"Work Cohorts","url":"https://flowingdata.com/2025/01/27/work-cohorts/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Single-component","narrative":"Martini Glass","bias":["Ancoragem"],"biasedElements": ["Configurações iniciais de exploração","Apresentação de referências iniciais"]},
+  {"title":"Work Cohorts","url":"https://flowingdata.com/2025/01/27/work-cohorts/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Single-component","narrative":"Martini Glass","bias":["Ancoragem"],"biasedElements": ["Configurações iniciais de exploração","Apresentação de referências iniciais"],"analysisId":"V097"},
   {"title":"When You Will Die","url":"https://flowingdata.com/projects/2025/when-die/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Race and Occupation","url":"https://flowingdata.com/2024/02/16/race-and-occupation/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"How long Americans work the same job","url":"https://flowingdata.com/2026/03/26/job-tenure/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
@@ -588,15 +674,15 @@ const DATA = [
   {"title":"Why do cats & dogs ...?","url":"https://whydocatsanddogs.visualcinnamon.com/cats","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Flow Chart","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Money, Muscles, and Anxiety","url":"https://www.theguardian.com/technology/ng-interactive/2025/oct/21/why-the-manosphere-clicked-for-young-men-a-visual-deep-dive","mainGenre":"Slide Show","otherGenres":"Film/Video/Animation","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Climate Zones","url":"https://pudding.cool/2024/06/climate-zones/","mainGenre":"Slide Show","otherGenres":"","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
-  {"title":"Is the Love Song Dying?","url":"https://pudding.cool/2024/11/love-songs/","mainGenre":"Slide Show","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Ancoragem", "Disponibilidade"],"biasedElements": ["Títulos e subtítulos interpretativos","Apresentação de referências iniciais","Operacionalização de conceitos por indicadores específicos"]},
-  {"title":"The Carbon Map","url":"https://www.carbonmap.org/#intro","mainGenre":"Annotated Chart","otherGenres":"","structure":"Single-component","narrative":"Drill-Down Story","bias":["Efeito de Enquadramento"],"biasedElements": ["Distorções visuais"]},
-  {"title":"How the racial makeup of where you live has changed since 1990","url":"https://www.washingtonpost.com/nation/interactive/2021/racial-makeup-census-diversity/","mainGenre":"Magazine Style","otherGenres":"Slide Show, Annotated Chart","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Ancoragem"],"biasedElements": ["Apresentação de referências iniciais"]},
-  {"title":"Women's Pockets are Inferior","url":"https://pudding.cool/2018/08/pockets","mainGenre":"Magazine Style","otherGenres":"Partitioned Poster, Annotated Chart","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Ancoragem"],"biasedElements": ["Apresentação de referências iniciais"]},
-  {"title":"Homicide database: Mapping unsolved murders in major U.S. cities","url":"https://www.washingtonpost.com/graphics/2018/investigations/unsolved-homicide-database/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Ancoragem"],"biasedElements": ["Configurações iniciais de exploração","Apresentação de referências iniciais"]},
-  {"title":"The Winningest Cities in North American Sports","url":"https://pudding.cool/2018/11/titletowns","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Ancoragem","Disponibilidade"],"biasedElements": ["Configurações iniciais de exploração","Apresentação de referências iniciais","Operacionalização de conceitos por indicadores específicos"]},
-  {"title":"Getting a Good Job Depends More on Race and Gender than Education","url":"https://apps.urban.org/features/job-quality-segregation-race-gender/","mainGenre":"Magazine Style","otherGenres":"Slide Show, Partitioned Poster","structure":"Multi-component","narrative":"Martini Glass","bias": ["Ancoragem"],"biasedElements": ["Configurações iniciais de exploração","Apresentação de referências iniciais"]},
-  {"title":"Hollywood's Gender Divide and its Effect on Films","url":"https://pudding.cool/2017/03/bechdel","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Martini Glass","bias": ["Ancoragem"],"biasedElements": ["Apresentação de referências iniciais"]},
-  {"title":"US presidential election results","url":"https://www.reuters.com/graphics/USA-ELECTION/RESULTS/zjpqnemxwvx/embeddables/national/power-bar-called-races-map/","mainGenre":"Annotated Chart","otherGenres":"","structure":"Single-component","narrative":"Drill-Down Story","bias":["Efeito de Enquadramento"],"biasedElements": ["Distorções visuais"]},
+  {"title":"Is the Love Song Dying?","url":"https://pudding.cool/2024/11/love-songs/","mainGenre":"Slide Show","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Ancoragem", "Disponibilidade"],"biasedElements": ["Títulos e subtítulos interpretativos","Apresentação de referências iniciais","Operacionalização de conceitos por indicadores específicos"],"analysisId":"V035"},
+  {"title":"The Carbon Map","url":"https://www.carbonmap.org/#intro","mainGenre":"Annotated Chart","otherGenres":"","structure":"Single-component","narrative":"Drill-Down Story","bias":["Efeito de Enquadramento"],"biasedElements": ["Distorções visuais"],"analysisId":"V031"},
+  {"title":"How the racial makeup of where you live has changed since 1990","url":"https://www.washingtonpost.com/nation/interactive/2021/racial-makeup-census-diversity/","mainGenre":"Magazine Style","otherGenres":"Slide Show, Annotated Chart","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Ancoragem"],"biasedElements": ["Apresentação de referências iniciais"],"analysisId":"V032"},
+  {"title":"Women's Pockets are Inferior","url":"https://pudding.cool/2018/08/pockets","mainGenre":"Magazine Style","otherGenres":"Partitioned Poster, Annotated Chart","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Ancoragem"],"biasedElements": ["Apresentação de referências iniciais"],"analysisId":"V033"},
+  {"title":"Homicide database: Mapping unsolved murders in major U.S. cities","url":"https://www.washingtonpost.com/graphics/2018/investigations/unsolved-homicide-database/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Ancoragem"],"biasedElements": ["Configurações iniciais de exploração","Apresentação de referências iniciais"],"analysisId":"V034"},
+  {"title":"The Winningest Cities in North American Sports","url":"https://pudding.cool/2018/11/titletowns","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Ancoragem","Disponibilidade"],"biasedElements": ["Configurações iniciais de exploração","Apresentação de referências iniciais","Operacionalização de conceitos por indicadores específicos"],"analysisId":"V036"},
+  {"title":"Getting a Good Job Depends More on Race and Gender than Education","url":"https://apps.urban.org/features/job-quality-segregation-race-gender/","mainGenre":"Magazine Style","otherGenres":"Slide Show, Partitioned Poster","structure":"Multi-component","narrative":"Martini Glass","bias": ["Ancoragem"],"biasedElements": ["Configurações iniciais de exploração","Apresentação de referências iniciais"],"analysisId":"V038"},
+  {"title":"Hollywood's Gender Divide and its Effect on Films","url":"https://pudding.cool/2017/03/bechdel","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Martini Glass","bias": ["Ancoragem"],"biasedElements": ["Apresentação de referências iniciais"],"analysisId":"V039"},
+  {"title":"US presidential election results","url":"https://www.reuters.com/graphics/USA-ELECTION/RESULTS/zjpqnemxwvx/embeddables/national/power-bar-called-races-map/","mainGenre":"Annotated Chart","otherGenres":"","structure":"Single-component","narrative":"Drill-Down Story","bias":["Efeito de Enquadramento"],"biasedElements": ["Distorções visuais"],"analysisId":"V040"},
   {"title":"Salary and Occupation","url":"https://flowingdata.com/2025/09/09/salary-and-occupation-2024/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Roots of Racism","url":"https://rootsofracism.taaf.org/","mainGenre":"Slide Show","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"How Influential is China in the World Trade Organization?","url":"https://chinapower.csis.org/china-world-trade-organization-wto/","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
@@ -609,7 +695,7 @@ const DATA = [
   {"title":"Como os brasileiros se deslocam para o trabalho","url":"https://www.nexojornal.com.br/grafico/2025/10/09/como-brasileiros-vao-trabalho-censo-2022","mainGenre":"Annotated Chart","otherGenres":"","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"How France Voted","url":"https://www.nytimes.com/interactive/2017/05/07/world/europe/france-election-results-maps.html","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Singapore's divisive ethnic-based housing policy","url":"https://kontinentalist.com/stories/hdb-ethnic-integration-policy","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
-  {"title":"A alternância entre esquerda e direita na América do Sul","url":"https://www.nexojornal.com.br/grafico/2026/01/11/mapa-esquerda-direita-america-do-sul","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Single-component","narrative":"Drill-Down Story","bias":["Efeito de Enquadramento"],"biasedElements":["Operacionalização de conceitos por indicadores específicos"]},
+  {"title":"A alternância entre esquerda e direita na América do Sul","url":"https://www.nexojornal.com.br/grafico/2026/01/11/mapa-esquerda-direita-america-do-sul","mainGenre":"Magazine Style","otherGenres":"Annotated Chart","structure":"Single-component","narrative":"Drill-Down Story","bias":["Efeito de Enquadramento"],"biasedElements":["Operacionalização de conceitos por indicadores específicos"],"analysisId":"V053"},
   {"title":"Pathways to Prosperity for Adolescent Girls in Africa","url":"https://a3.popcouncil.org/aag-report/#/","mainGenre":"Slide Show","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Energy Finance Tracker","url":"https://public.tableau.com/app/profile/iaptableau/viz/GlobalEnergy_16895902797750/GlobalEnergyProjects","mainGenre":"Partitioned Poster","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Atlanta Police Department Crime Analysis","url":"https://public.tableau.com/app/profile/oluwadunsin.agbolabori/viz/AtlantaPoliceDepartmentCrimeAnalysis-TopCrimesandTrends2009-2020/Dashboard1","mainGenre":"Partitioned Poster","otherGenres":"","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Não categorizado"],"biasedElements": []},
@@ -646,16 +732,49 @@ const DATA = [
   {"title":"Britain’s shadowy border","url":"https://edition.cnn.com/interactive/2023/07/uk/migrant-crossings-ai-small-boats/","mainGenre":"Slide Show","otherGenres":"","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Simulação mostra quais crianças são adotadas (e quais não são) no Brasil","url":"https://arte.estadao.com.br/brasil/adocao/criancas/","mainGenre":"Magazine Style","otherGenres":"Partitioned Poster, Film/Video/Animation","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"How Birth Year Influences Political Views","url":"https://www.nytimes.com/interactive/2014/07/08/upshot/how-the-year-you-were-born-influences-your-politics.html","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Film/Video/Animation","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
-  {"title":"Yes, There Has Been Progress on Climate. No, It’s Not Nearly Enough","url":"https://www.nytimes.com/interactive/2021/10/25/climate/world-climate-pledges-cop26.html","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Ancoragem", "Efeito de Enquadramento"],"biasedElements":["Títulos e subtítulos interpretativos","Textos e anotações interpretativas","Apresentação de referências iniciais"]},
-  {"title":"Why Pinellas Country is the worst place in Florida to the black and go to public school","url":"https://projects.tampabay.com/projects/2015/investigations/pinellas-failure-factories/chart-failing-black-students/","mainGenre":"Slide Show","otherGenres":"","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Ancoragem"],"biasedElements": ["Títulos e subtítulos interpretativos","Textos e anotações interpretativas"]},
-  {"title":"Mulheres nas Câmaras Municipais","url":"https://www.generonumero.media/eleitas-2000-2024/","mainGenre":"Slide Show","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Ancoragem"],"biasedElements": ["Títulos e subtítulos interpretativos"]},
+  {"title":"Yes, There Has Been Progress on Climate. No, It’s Not Nearly Enough","url":"https://www.nytimes.com/interactive/2021/10/25/climate/world-climate-pledges-cop26.html","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Ancoragem", "Efeito de Enquadramento"],"biasedElements":["Títulos e subtítulos interpretativos","Textos e anotações interpretativas","Apresentação de referências iniciais"],"analysisId":"V004"},
+  {"title":"Why Pinellas Country is the worst place in Florida to the black and go to public school","url":"https://projects.tampabay.com/projects/2015/investigations/pinellas-failure-factories/chart-failing-black-students/","mainGenre":"Slide Show","otherGenres":"","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Ancoragem"],"biasedElements": ["Títulos e subtítulos interpretativos","Textos e anotações interpretativas"],"analysisId":"V005"},
+  {"title":"Mulheres nas Câmaras Municipais","url":"https://www.generonumero.media/eleitas-2000-2024/","mainGenre":"Slide Show","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Ancoragem"],"biasedElements": ["Títulos e subtítulos interpretativos"],"analysisId":"V007"},
   {"title":"Crop yields","url":"https://ourworldindata.org/crop-yields-climate-impact","mainGenre":"Annotated Chart","otherGenres":"","structure":"Multi-component","narrative":"Martini Glass","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"How the Virus Got Out","url":"https://www.nytimes.com/interactive/2020/03/22/world/coronavirus-spread.html?auth=login-google1tap&login=google1tap","mainGenre":"Magazine Style","otherGenres":"","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Inflation’s Wild Ride","url":"https://www.nytimes.com/interactive/2024/06/26/business/economy/inflation-rate-over-time.html","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Why Europe Is Unprepared to Defend Itself","url":"https://www.bloomberg.com/graphics/2024-nato-armed-forces/?srnd=graphics-v2","mainGenre":"Magazine Style","otherGenres":"Annotated Chart, Slide Show, Flow Chart","structure":"Multi-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
   {"title":"Mulheres na política institucional","url":"https://www.generonumero.media/participacao-mulheres-politica/","mainGenre":"Annotated Chart","otherGenres":"","structure":"Single-component","narrative":"Interactive Slideshow","bias": ["Não categorizado"],"biasedElements": []},
-  {"title":"Dashboard of the Present Future","url":"https://lindseypoulter.com/wdvp/","mainGenre":"Partitioned Poster","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Ancoragem"],"biasedElements": ["Configurações iniciais de exploração","Apresentação de referências iniciais"]}
+  {"title":"Dashboard of the Present Future","url":"https://lindseypoulter.com/wdvp/","mainGenre":"Partitioned Poster","otherGenres":"Annotated Chart","structure":"Multi-component","narrative":"Drill-Down Story","bias": ["Ancoragem"],"biasedElements": ["Configurações iniciais de exploração","Apresentação de referências iniciais"],"analysisId":"V002"}
 ];
+
+// Justificativas transcritas do Apêndice C, Tabela C.2, vinculadas pelo ID
+// da análise (independente da ordem dos cards e da numeração das imagens).
+// A Tabela C.3 não integra estes dados.
+const JUSTIFICATIONS = {
+  "V001": "A narrativa apresenta Avatar logo no início, com arrecadação mundial próxima de US$ 3 bilhões, como exemplo de sucesso comercial. Esse valor pode se tornar uma referência para comparar os demais filmes, levando o leitor a dar peso excessivo à arrecadação. Ao apresentar valores corrigidos pela inflação e o retorno sobre o investimento, a visualização mostra que a avaliação depende do critério utilizado.",
+  "V002": "A configuração inicial destaca os países de alta renda e um resultado resumido de 84%. Esse primeiro perfil pode servir como referência para avaliar os demais grupos de renda, mesmo que apresentem condições diferentes. Os filtros e a consulta às métricas individuais permitem modificar a comparação inicial.",
+  "V003": "A visualização começa mostrando os resultados da região do leitor. Essa informação pode se tornar uma referência para comparar as oportunidades de outras localidades, especialmente pela proximidade com a realidade de quem consulta os dados. Assim, existe a possibilidade de o resultado local receber peso excessivo na avaliação das demais regiões.",
+  "V004": "O primeiro cenário apresentado projeta um aquecimento próximo de 4 °C, valor que pode servir como referência para interpretar as projeções seguintes. Com isso, cenários de temperaturas menores podem parecer mais favoráveis do que realmente são. Ao mesmo tempo, o título enfatiza que os avanços climáticos ainda são insuficientes, orientando a leitura dos dados para essa conclusão. A comparação entre os cenários permite contextualizar a referência inicial.",
+  "V005": "O título apresenta Pinellas County como o pior lugar da Flórida para estudantes negros, antecipando uma avaliação bastante negativa. Essa conclusão inicial pode servir como referência para a leitura dos dados seguintes, levando o leitor a interpretar diferentes indicadores a partir da mesma ideia. Dessa forma, outras explicações ou diferenças entre os resultados podem receber menos atenção.",
+  "V006": "A narrativa seleciona e destaca determinados setores para mostrar os efeitos da recessão. Essa organização pode direcionar a interpretação para as trajetórias apresentadas com maior destaque, fazendo com que pareçam mais representativas da economia como um todo. A possibilidade de explorar os demais gráficos permite comparar setores que receberam menos atenção na sequência inicial.",
+  "V007": "A caracterização inicial dos avanços como insuficientes no título pode favorecer a ancoragem, levando o leitor a avaliar a evolução da representação feminina com peso excessivo na distância em relação a uma situação considerada adequada. Essa hipótese é atenuada pela apresentação da série histórica e pela distinção entre proporção de candidatas e de mulheres eleitas.",
+  "V008": "O gráfico divide as ocupações em quadrantes com nomes próprios, o que pode reforçar a impressão de que existem grupos bem definidos. Ocupações próximas das linhas divisórias podem ser percebidas como muito diferentes apenas por estarem em quadrantes distintos. A posição dos pontos e os valores apresentados permitem observar essas diferenças de forma mais gradual.",
+  "V009": "O pico de cobertura midiática do Ebola recebe grande destaque e pode ser usado como referência para ajustar a escala do gráfico. Por isso, o leitor pode comparar os demais acontecimentos a partir desse valor extremo e atribuir peso excessivo à repercussão na mídia. A opção de visualizar também o número de mortes ajuda a diferenciar a cobertura recebida da gravidade dos eventos.",
+  "V031": "Os cartogramas alteram o tamanho dos países conforme o indicador selecionado, destacando aspectos diferentes das mudanças climáticas, como emissões, responsabilidade histórica e vulnerabilidade. Essa escolha pode orientar a interpretação do leitor para a perspectiva exibida naquele momento. A alternância entre indicadores ajuda a mostrar que cada representação enfatiza uma parte do problema.",
+  "V032": "A narrativa apresenta exemplos de localidades que tiveram mudanças demográficas expressivas. Esses casos podem servir de referência para estimar a intensidade das mudanças em outras regiões, mesmo quando suas características são diferentes. A indicação de que se trata de exemplos notáveis e a possibilidade de pesquisar outras localidades ajudam a ampliar a comparação.",
+  "V033": "A comparação inicial mostra que os bolsos dianteiros femininos são, em média, 48% mais curtos que os masculinos. Esse percentual pode influenciar a expectativa do leitor sobre as diferenças entre bolsos femininos e masculinos em geral. Quando a narrativa passa aos bolsos traseiros, com diferenças de comprimento próximas de 5% a 7%, o valor inicial ainda pode receber peso excessivo na interpretação.",
+  "V034": "A visualização apresenta inicialmente os dados de Washington, D.C., o que pode tornar a proporção de homicídios sem prisão nessa cidade uma referência para avaliar as demais. O leitor pode passar a interpretar outros resultados principalmente pela diferença em relação ao primeiro valor observado. A referência agregada e a seleção de outras cidades permitem ampliar essa comparação.",
+  "V035": "Antes de mostrar os dados, a narrativa apresenta opiniões e reportagens sobre o possível declínio das canções de amor, tornando essa interpretação mais presente para o leitor. Em seguida, utiliza uma definição restrita de canção de amor, que também pode influenciar as comparações posteriores. A inclusão de outras categorias modifica a tendência inicial e permite reconsiderar tanto os exemplos destacados quanto a conclusão apresentada no começo.",
+  "V036": "A abertura menciona conquistas recentes de equipes conhecidas, que podem ser lembradas com mais facilidade quando o leitor pensa nas cidades mais vitoriosas. Depois, Los Angeles aparece como líder em número de títulos e pode se tornar uma referência para as comparações seguintes. Os critérios alternativos e os filtros permitem verificar como essa classificação muda conforme a medida escolhida.",
+  "V037": "A análise começa com filmes da Disney e destaca que 22 dos 30 títulos examinados apresentam mais falas masculinas. Esse resultado pode criar uma expectativa sobre a distribuição de falas nos demais filmes, levando o leitor a comparar outras produções com o padrão inicial. A ampliação para aproximadamente 2.000 filmes e a exploração de diferentes recortes ajudam a verificar se essa primeira impressão se mantém.",
+  "V038": "A narrativa começa comparando eletricistas e trabalhadores de alimentação, que apresentam escolaridade semelhante, mas escores de qualidade do emprego de 7 e 3. Esse contraste pode se tornar uma referência para estimar as diferenças entre outras ocupações. A exploração de novos grupos e a explicação dos indicadores permitem avaliar os resultados sem depender apenas dos dois exemplos iniciais.",
+  "V039": "A narrativa destaca inicialmente que os sete filmes com equipes de roteiristas inteiramente femininas passaram no teste de Bechdel, resultando em 100% de aprovação. Por ser um resultado extremo, esse percentual pode influenciar a expectativa sobre outros filmes com equipes semelhantes. O próprio texto reconhece o tamanho reduzido desse grupo e apresenta depois uma base de cerca de 4.000 filmes, permitindo uma comparação mais ampla.",
+  "V040": "O mapa utiliza vermelho e azul para indicar o partido vencedor em cada estado, sem mostrar diretamente a margem de votos. Como os estados ocupam áreas muito diferentes, a extensão de cada cor pode passar uma impressão de apoio eleitoral que não corresponde à quantidade de eleitores. Além disso, disputas apertadas e vitórias expressivas aparecem com a mesma cor, o que pode reforçar uma divisão política mais rígida do que a indicada pelos resultados.",
+  "V053": "A visualização classifica os governos da América do Sul principalmente entre esquerda e direita. Essa divisão facilita acompanhar as alternâncias políticas, mas também pode levar o leitor a perceber governos de um mesmo grupo como mais semelhantes do que realmente são. As diferenças de posicionamento dentro de cada espectro e as mudanças ao longo dos mandatos ficam menos evidentes nessa representação.",
+  "V092": "A visualização apresenta as músicas mais reproduzidas no Spotify como uma forma de identificar quais permaneceram populares ao longo do tempo. Essa escolha pode levar o leitor a associar a ideia de música atemporal à quantidade de reproduções em uma única plataforma. As limitações dos dados e do perfil dos usuários, discutidas na narrativa, ajudam a contextualizar essa medida.",
+  "V093": "A narrativa destaca inicialmente apresentações conhecidas do hino nacional, o que pode fazer com que esses exemplos sejam lembrados com mais facilidade nas comparações seguintes. O Diva Score organiza as performances pelo desvio em relação à melodia de referência, mas esse resultado pode ser interpretado como medida de criatividade ou qualidade. A visualização esclarece que o indicador representa apenas a variação melódica, permitindo distinguir essa medida de uma avaliação artística.",
+  "V094": "O sucesso das gravadoras de hip hop é apresentado a partir do desempenho de seus artistas nas paradas da Billboard. Os rankings e os destaques visuais podem levar o leitor a interpretar esse desempenho comercial como uma medida mais ampla de importância cultural. A explicação da fonte e do critério utilizado ajuda a delimitar o que o ranking efetivamente representa.",
+  "V095": "A narrativa utiliza a frequência de bandas em playlists identificadas como punk para discutir quais artistas representam esse gênero. Como Blink-182 aparece em destaque, o leitor pode associar a definição de punk principalmente às bandas mais recorrentes nessas listas. A explicação sobre a origem dos dados deixa claro que o resultado reflete as classificações dos usuários analisados, e não uma definição única do gênero musical.",
+  "V096": "As conexões entre páginas da Wikipédia em inglês são utilizadas para representar o legado de Miles Davis. Essa escolha pode levar o leitor a avaliar sua influência cultural principalmente pelas relações registradas na plataforma, deixando de lado conexões que não aparecem nesse conjunto. A identificação da fonte e do recorte utilizado ajuda a compreender os limites dessa representação.",
+  "V097": "A configuração inicial apresenta grupos com determinadas combinações de escolaridade, renda, jornada e deslocamento, acompanhados de estimativas de tamanho. Esses primeiros valores podem influenciar a expectativa sobre a frequência de outros perfis, mesmo quando suas características mudam. A alteração dos filtros e a comparação das distribuições permitem revisar a referência inicial.",
+  "V098": "A narrativa começa propondo uma definição de superteam baseada em pelo menos três estrelas e na aquisição de um jogador. Esses critérios podem servir como ponto de partida para classificar outras equipes, mesmo depois de o leitor modificar os parâmetros. A apresentação de definições alternativas e a possibilidade de ajustar os controles permitem questionar a primeira proposta."
+};
 
 //State - novas categorias de filtros devem ser declaradas no final dessa estrutura
 const state = { search: '', genre: '', structure: '', narrative: '', bias: [], element: '' };
@@ -714,6 +833,7 @@ function getDomain(url) {
 //cria cards das visualizações com base no array DATA
 function createCard(d, i) {
   const realUrl = isRealUrl(d.url);
+  const justification = JUSTIFICATIONS[d.analysisId];
   const domain = realUrl ? getDomain(d.url) : null;
   const imgNum = i + 1;
 
@@ -752,6 +872,9 @@ function createCard(d, i) {
         ${d.bias.map(b => `<span class="meta-tag bias">${escHtml(b)}</span>`).join('')}
         <!-- adicionar span aqui para novas categorias aparecerem no site -->
       </div>
+      ${justification ? `<button type="button" class="analysis-trigger" data-analysis-id="${escHtml(d.analysisId)}" aria-haspopup="dialog" aria-controls="analysis-dialog">
+        Ver justificativa<span class="sr-only">: ${escHtml(d.title)}</span>
+      </button>` : ''}
       ${d.biasedElements.length ? `<details class="biased-elements">
         <summary>Padrões identificados (${d.biasedElements.length})</summary>
         <ul>${d.biasedElements.map(element => `<li>${escHtml(element)}</li>`).join('')}</ul>
@@ -796,6 +919,17 @@ function renderCards() {
 }
 
 //Init
+const analysisDialog = document.getElementById('analysis-dialog');
+document.getElementById('grid').addEventListener('click', event => {
+  const trigger = event.target.closest('.analysis-trigger');
+  if (!trigger) return;
+  const entry = DATA.find(d => d.analysisId === trigger.dataset.analysisId);
+  if (!entry || !JUSTIFICATIONS[entry.analysisId]) return;
+  document.getElementById('analysis-dialog-title').textContent = entry.title;
+  document.getElementById('analysis-dialog-text').textContent = JUSTIFICATIONS[entry.analysisId];
+  analysisDialog.showModal();
+});
+
 //adicionar novos filtros aqui para cria-los na página
 buildTags('filter-genre', 'genre', unique('mainGenre'));
 buildTags('filter-structure', 'structure', unique('structure'));
